@@ -66,6 +66,15 @@ button { cursor: pointer; }
 .listing-form input, .listing-form textarea, .listing-form select { width: 100%; border: 1px solid #cfd4dc; border-radius: 8px; padding: 11px 12px; }
 .listing-form textarea { min-height: 110px; resize: vertical; }
 .coordinate-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.location-field { border: 0; padding: 0; margin: 0; }
+.location-field legend { font-weight: 700; margin-bottom: 8px; }
+.location-field p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+.location-picker, .location-picker-loading { height: 320px; width: 100%; border-radius: 10px; border: 1px solid var(--line); }
+.location-picker-loading { display: grid; place-items: center; background: #dfe7dc; color: var(--muted); }
+.location-picker-marker { border: 0; background: transparent; }
+.location-picker-marker span { display: block; width: 24px; height: 24px; border: 4px solid white; border-radius: 50%; background: var(--blue); box-shadow: 0 3px 10px rgba(0,0,0,.35); }
+.location-value { margin-top: 8px; color: #374151; font-size: 13px; font-weight: 700; }
+.location-value.muted { color: var(--muted); font-weight: 400; }
 .listing-form button[type="submit"] { height: 44px; border: 0; border-radius: 8px; background: var(--blue); color: white; font-weight: 700; }
 .listing-form button:disabled { opacity: .6; cursor: wait; }
 .form-error { margin: 0; color: #b42318; }

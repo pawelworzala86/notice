@@ -2,17 +2,26 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import type { GeoPoint } from "@/types/listing";
+import { LocationPickerLoader } from "@/components/map/LocationPickerLoader";
 
 export default function AddListingPage() {
   const router = useRouter();
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [location, setLocation] = useState<GeoPoint | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
     setError("");
     const form = new FormData(event.currentTarget);
+
+    if (!location) {
+      setError("Wybierz lokalizację klikając w mapę.");
+      setSaving(false);
+      return;
+    }
 
     const response = await fetch("/api/listings", {
       method: "POST",
@@ -22,10 +31,7 @@ export default function AddListingPage() {
         description: form.get("description"),
         category: form.get("category"),
         tags: String(form.get("tags") ?? "").split(",").map((tag) => tag.trim()).filter(Boolean),
-        location: {
-          type: "Point",
-          coordinates: [Number(form.get("lng")), Number(form.get("lat"))],
-        },
+        location,
       }),
     });
 
@@ -56,10 +62,18 @@ export default function AddListingPage() {
           </select>
         </label>
         <label>Tagi (oddzielone przecinkami)<input name="tags" placeholder="React, TypeScript" /></label>
-        <div className="coordinate-grid">
-          <label>Długość geograficzna (lng)<input name="lng" type="number" step="0.000001" min="-180" max="180" defaultValue="21.0122" required /></label>
-          <label>Szerokość geograficzna (lat)<input name="lat" type="number" step="0.000001" min="-90" max="90" defaultValue="52.2297" required /></label>
-        </div>
+        <fieldset className="location-field">
+          <legend>Lokalizacja</legend>
+          <p>Kliknij w mapę, aby ustawić pozycję markerem.</p>
+          <LocationPickerLoader value={location} onChange={setLocation} />
+          {location ? (
+            <div className="location-value">
+              {location.coordinates[1].toFixed(6)}, {location.coordinates[0].toFixed(6)}
+            </div>
+          ) : (
+            <div className="location-value muted">Nie wybrano lokalizacji</div>
+          )}
+        </fieldset>
         {error && <p className="form-error">{error}</p>}
         <button type="submit" disabled={saving}>{saving ? "Zapisywanie..." : "Opublikuj"}</button>
       </form>
