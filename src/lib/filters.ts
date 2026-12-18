@@ -12,6 +12,10 @@ export function filterListings(listings: IListing[], filters: ListingFilters): I
     const matchesCategory = !filters.category || listing.category === filters.category;
     const matchesTags =
       !filters.tags?.length || filters.tags.every((tag) => listing.tags.includes(tag));
-    return matchesQuery && matchesCategory && matchesTags;
+    const matchesCategories = Object.entries(filters.categories ?? {}).every(([group, options]) => {
+      const listingOptions = listing.categories?.[group] ?? [];
+      return options.some((option) => listingOptions.includes(option));
+    });
+    return matchesQuery && matchesCategory && matchesTags && matchesCategories;
   });
 }

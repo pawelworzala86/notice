@@ -5,6 +5,7 @@ import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import MarkerClusterGroup from "react-leaflet-cluster";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import "react-leaflet-cluster/dist/assets/MarkerCluster.css";
 import type { IListing } from "@/types/listing";
 
 const defaultIcon = L.divIcon({
@@ -20,6 +21,18 @@ const activeIcon = L.divIcon({
   iconSize: [28, 28],
   iconAnchor: [14, 14],
 });
+
+function createClusterIcon(cluster: { getChildCount(): number }) {
+  const count = cluster.getChildCount();
+  const size = count < 10 ? 44 : count < 100 ? 52 : 60;
+
+  return L.divIcon({
+    className: "listing-cluster",
+    html: `<span>${count}</span>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+  });
+}
 
 function SelectMarker({
   listing,
@@ -68,7 +81,7 @@ export function MapView({
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
-      <MarkerClusterGroup chunkedLoading>
+      <MarkerClusterGroup chunkedLoading iconCreateFunction={createClusterIcon}>
         {listings.map((listing) => (
           <SelectMarker
             key={listing._id}

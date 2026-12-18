@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import type { GeoPoint } from "@/types/listing";
+import type { CategoryGroup, GeoPoint } from "@/types/listing";
 import { LocationPickerLoader } from "@/components/map/LocationPickerLoader";
 
 export default function AddListingPage() {
@@ -11,13 +11,32 @@ export default function AddListingPage() {
   const [saving, setSaving] = useState(false);
   const [location, setLocation] = useState<GeoPoint | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
+  const [categoryGroups, setCategoryGroups] = useState<CategoryGroup[]>([]);
+  const [selectedCategories, setSelectedCategories] = useState<Record<string, string[]>>({});
 
   useEffect(() => {
-    fetch("/api/auth/me").then((response) => {
-      if (!response.ok) router.push("/auth");
-      else setCheckingAuth(false);
+    Promise.all([
+      fetch("/api/auth/me"),
+      fetch("/api/categories"),
+    ]).then(async ([authResponse, categoriesResponse]) => {
+      if (!authResponse.ok) {
+        router.push("/auth");
+        return;
+      }
+      setCheckingAuth(false);
+      if (categoriesResponse.ok) setCategoryGroups(await categoriesResponse.json() as CategoryGroup[]);
     });
   }, [router]);
+
+  function toggleCategory(group: string, option: string) {
+    setSelectedCategories((current) => {
+      const selected = current[group] ?? [];
+      const next = selected.includes(option)
+        ? selected.filter((item) => item !== option)
+        : [...selected, option];
+      return { ...current, [group]: next };
+    });
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,6 +58,7 @@ export default function AddListingPage() {
         description: form.get("description"),
         category: form.get("category"),
         tags: String(form.get("tags") ?? "").split(",").map((tag) => tag.trim()).filter(Boolean),
+        categories: selectedCategories,
         location,
       }),
     });
@@ -71,6 +91,28 @@ export default function AddListingPage() {
             <option>Sprzedaż</option>
           </select>
         </label>
+        {categoryGroups.length > 0 && (
+          <fieldset className="category-groups">
+            <legend>Kategorie dodatkowe</legend>
+            {categoryGroups.map((group) => (
+              <div className="category-group" key={group._id ?? group.name}>
+                <strong>{group.name}</strong>
+                <div className="category-options">
+                  {group.options.map((option) => (
+                    <label className="checkbox-label" key={option}>
+                      <input
+                        type="checkbox"
+                        checked={(selectedCategories[group.name] ?? []).includes(option)}
+                        onChange={() => toggleCategory(group.name, option)}
+                      />
+                      {option}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </fieldset>
+        )}
         <label>Tagi (oddzielone przecinkami)<input name="tags" placeholder="React, TypeScript" /></label>
         <fieldset className="location-field">
           <legend>Lokalizacja</legend>

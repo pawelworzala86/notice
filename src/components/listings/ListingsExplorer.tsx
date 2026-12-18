@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import type { IListing } from "@/types/listing";
+import { useRouter, useSearchParams } from "next/navigation";
+import type { CategoryGroup, IListing } from "@/types/listing";
 import { ListingCard } from "./ListingCard";
 import { MapViewLoader } from "@/components/map/MapViewLoader";
 
 export function ListingsExplorer() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const [listings, setListings] = useState<IListing[]>([]);
+  const [categoryGroups, setCategoryGroups] = useState<CategoryGroup[]>([]);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -18,6 +21,38 @@ export function ListingsExplorer() {
     setActiveId(id);
     setSelectedId(id);
   }
+
+  function toggleFilter(group: string, option: string) {
+    const key = `${group}::${option}`;
+    const next = new URLSearchParams(searchParams.toString());
+    const values = next.getAll("filter");
+    if (values.includes(key)) {
+      const remaining = values.filter((value) => value !== key);
+      next.delete("filter");
+      remaining.forEach((value) => next.append("filter", value));
+    } else {
+      next.append("filter", key);
+    }
+    router.push(next.size ? `/?${next.toString()}` : "/");
+  }
+
+  useEffect(() => {
+    fetch("/api/categories")
+      .then(async (response) => {
+        if (!response.ok) return [];
+        return response.json() as Promise<CategoryGroup[]>;
+      })
+      .then(setCategoryGroups)
+      .catch(() => setCategoryGroups([]));
+  }, []);
+
+  useEffect(() => {
+    function toggleFilters() {
+      setFiltersOpen((open) => !open);
+    }
+    window.addEventListener("toggle-filter-drawer", toggleFilters);
+    return () => window.removeEventListener("toggle-filter-drawer", toggleFilters);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -41,6 +76,50 @@ export function ListingsExplorer() {
 
   return (
     <main className="split-view">
+      {filtersOpen && (
+        <>
+          <button
+            className="filters-backdrop"
+            type="button"
+            aria-label="Zamknij filtry"
+            onClick={() => setFiltersOpen(false)}
+          />
+          <aside className="filters-drawer" aria-label="Filtry">
+            <div className="filters-drawer-header">
+              <h2>Filtry</h2>
+              <div className="filters-drawer-actions">
+                <button
+                  className="apply-filters-button"
+                  type="button"
+                  onClick={() => setFiltersOpen(false)}
+                >
+                  Filtruj
+                </button>
+                <button type="button" onClick={() => setFiltersOpen(false)} aria-label="Zamknij filtry">×</button>
+              </div>
+            </div>
+            {categoryGroups.map((group) => (
+              <fieldset className="filter-group" key={group._id ?? group.name}>
+                <legend>{group.name}</legend>
+                {group.options.map((option) => {
+                  const key = `${group.name}::${option}`;
+                  return (
+                    <label className="filter-option" key={option}>
+                      <input
+                        type="checkbox"
+                        checked={searchParams.getAll("filter").includes(key)}
+                        onChange={() => toggleFilter(group.name, option)}
+                      />
+                      <span>{option}</span>
+                    </label>
+                  );
+                })}
+              </fieldset>
+            ))}
+            {categoryGroups.length === 0 && <p className="muted">Brak zdefiniowanych kategorii.</p>}
+          </aside>
+        </>
+      )}
       <section className="results-panel" aria-live="polite">
         {selectedListing ? (
           <article className="listing-detail">

@@ -35,11 +35,23 @@ button { cursor: pointer; }
 .search input:focus { border-color: var(--blue); }
 .search button { border: 0; border-radius: 0 8px 8px 0; background: var(--blue); color: white; padding: 0 18px; }
 .category-select { height: 42px; border: 1px solid #cfd4dc; border-radius: 8px; padding: 0 12px; background: white; }
+.filter-button { height: 42px; border: 1px solid #cfd4dc; border-radius: 8px; background: white; color: var(--ink); padding: 0 16px; }
 .add-button { height: 42px; border: 0; border-radius: 8px; background: #202124; color: white; padding: 0 18px; margin-left: auto; }
 .account-button { height: 42px; border: 1px solid #cfd4dc; border-radius: 8px; background: white; color: var(--ink); padding: 0 16px; }
 .listing-contact { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); color: #555d68; font-size: 13px; }
 
-.split-view { height: calc(100vh - 72px); display: grid; grid-template-columns: 50% 50%; }
+.split-view { height: calc(100vh - 72px); display: grid; grid-template-columns: 50% 50%; position: relative; }
+.filters-backdrop { position: fixed; inset: 72px 0 0 0; z-index: 1100; border: 0; background: rgba(32, 33, 36, .22); }
+.filters-drawer { position: fixed; z-index: 1200; left: 0; top: 72px; bottom: 0; width: 320px; max-width: calc(100vw - 48px); overflow-y: auto; border-right: 1px solid var(--line); background: white; padding: 18px 16px; box-shadow: 12px 0 30px rgba(32,33,36,.14); }
+.filters-drawer-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.filters-drawer-header h2 { margin: 0; font-size: 17px; }
+.filters-drawer-actions { display: flex; align-items: center; gap: 8px; }
+.apply-filters-button { height: 34px; border: 0; border-radius: 8px; background: var(--blue); color: white; padding: 0 12px; font-weight: 700; }
+.filters-drawer-header button[aria-label="Zamknij filtry"] { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); font-size: 22px; line-height: 1; }
+.filter-group { border: 0; border-top: 1px solid var(--line); padding: 14px 0; margin: 0; }
+.filter-group legend { font-weight: 800; padding: 0 8px 0 0; }
+.filter-option { display: flex; align-items: center; gap: 8px; padding: 5px 0; color: #555d68; cursor: pointer; }
+.filter-option input { width: 16px; height: 16px; accent-color: var(--blue); }
 .results-panel { min-width: 0; overflow: hidden; border-right: 1px solid var(--line); background: var(--surface); }
 .results-header { height: 44px; display: flex; align-items: center; padding: 0 20px; font-size: 13px; color: var(--muted); background: white; border-bottom: 1px solid var(--line); }
 .listing-list { height: calc(100% - 44px); overflow-y: auto; padding: 12px; }
@@ -47,6 +59,10 @@ button { cursor: pointer; }
 .listing-card:hover, .listing-card.active { border-color: var(--blue); box-shadow: 0 5px 18px rgba(49,94,251,.12); }
 .card-heading { display: flex; justify-content: space-between; align-items: center; }
 .category-badge { color: var(--blue); background: #edf1ff; border-radius: 999px; padding: 5px 9px; font-size: 12px; font-weight: 700; }
+.category-groups { border: 0; border-top: 1px solid var(--line); padding: 18px 0 0; display: grid; gap: 14px; }
+.category-groups legend { font-weight: 700; }
+.category-group { display: grid; gap: 8px; }
+.category-options { display: flex; flex-wrap: wrap; gap: 10px 16px; }
 .date { color: var(--muted); font-size: 12px; }
 .listing-card h2 { margin: 12px 0 6px; font-size: 18px; }
 .listing-card p { margin: 0 0 12px; color: #555d68; line-height: 1.45; }
@@ -65,6 +81,8 @@ button { cursor: pointer; }
 .custom-marker { border: 0; background: transparent; }
 .custom-marker span { display: block; width: 18px; height: 18px; border: 3px solid white; border-radius: 50%; background: var(--blue); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
 .active-marker span { width: 28px; height: 28px; background: #ff5a5f; }
+.listing-cluster { border: 0; background: transparent; }
+.listing-cluster span { display: grid; place-items: center; width: 100%; height: 100%; border: 3px solid white; border-radius: 50%; background: var(--blue); color: white; font-size: 14px; font-weight: 800; box-shadow: 0 3px 12px rgba(49,94,251,.38); }
 .empty-state { text-align: center; color: var(--muted); padding: 80px 20px; }
 .empty-state h2 { color: var(--ink); }
 
@@ -115,6 +133,16 @@ button { cursor: pointer; }
 .account-users { grid-column: 1 / -1; }
 .account-user { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 10px 0; }
 .account-user span { color: var(--muted); }
+.account-categories { grid-column: 1 / -1; }
+.category-form { display: grid; grid-template-columns: 1fr 1.5fr auto; align-items: end; gap: 12px; margin-bottom: 16px; }
+.category-form label { display: grid; gap: 8px; font-weight: 700; }
+.category-form input, .category-form textarea { width: 100%; border: 1px solid #cfd4dc; border-radius: 8px; padding: 10px 12px; }
+.category-form textarea { min-height: 42px; resize: vertical; }
+.category-form button { height: 42px; border: 0; border-radius: 8px; background: var(--blue); color: white; font-weight: 700; }
+.category-manager { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 12px 0; }
+.category-manager div { display: grid; gap: 4px; }
+.category-manager div span { color: var(--muted); font-size: 13px; }
+.category-manager button { border: 1px solid #f2b8b5; border-radius: 7px; background: white; color: #b42318; padding: 7px 10px; }
 .muted { color: var(--muted); }
 
 @media (max-width: 900px) {
@@ -123,9 +151,12 @@ button { cursor: pointer; }
   .category-select { margin-left: auto; }
   .add-button { margin-left: 0; }
   .split-view { height: auto; grid-template-columns: 1fr; }
+  .filters-panel { border-right: 0; border-bottom: 1px solid var(--line); max-height: none; }
   .results-panel { height: 55vh; border-right: 0; }
   .map-panel { height: 45vh; }
   .account-page { padding: 16px; }
   .account-grid { grid-template-columns: 1fr; }
   .account-users { grid-column: auto; }
+  .account-categories { grid-column: auto; }
+  .category-form { grid-template-columns: 1fr; align-items: stretch; }
 }

@@ -9,10 +9,20 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const mine = params.get("mine") === "1";
   const user = await getCurrentUser(request);
+  const categories: Record<string, string[]> = {};
+  for (const value of params.getAll("filter")) {
+    const separator = value.indexOf("::");
+    if (separator < 1) continue;
+    const group = value.slice(0, separator);
+    const option = value.slice(separator + 2);
+    if (!group || !option) continue;
+    categories[group] = [...(categories[group] ?? []), option];
+  }
   const filters = {
     q: params.get("q") ?? undefined,
     category: params.get("category") ?? undefined,
     tags: params.get("tags")?.split(",").filter(Boolean),
+    categories: Object.keys(categories).length ? categories : undefined,
   };
 
   const db = await getDatabase();
@@ -33,6 +43,12 @@ export async function GET(request: NextRequest) {
       description: String(document.description),
       category: String(document.category),
       tags: Array.isArray(document.tags) ? document.tags.map(String) : [],
+      categories: document.categories && typeof document.categories === "object"
+        ? Object.fromEntries(Object.entries(document.categories).map(([name, options]) => [
+            name,
+            Array.isArray(options) ? options.map(String) : [],
+          ]))
+        : undefined,
       location: document.location as IListing["location"],
       createdAt: new Date(document.createdAt).toISOString(),
       ownerId: typeof document.ownerId === "string" ? document.ownerId : undefined,
@@ -82,6 +98,20 @@ export async function POST(request: NextRequest) {
     description: body.description.trim(),
     category: body.category.trim(),
     tags: body.tags.filter((tag): tag is string => typeof tag === "string").map((tag) => tag.trim()).filter(Boolean),
+    ...(body.categories && typeof body.categories === "object"
+      ? {
+          categories: Object.entries(body.categories).reduce<Record<string, string[]>>((result, [name, options]) => {
+            if (Array.isArray(options)) {
+              const cleaned = options
+                .filter((option): option is string => typeof option === "string")
+                .map((option) => option.trim())
+                .filter(Boolean);
+              if (cleaned.length > 0) result[name] = cleaned;
+            }
+            return result;
+          }, {}),
+        }
+      : {}),
     location: { type: "Point", coordinates: [lng, lat] },
     createdAt: new Date().toISOString(),
     ownerId: user._id,

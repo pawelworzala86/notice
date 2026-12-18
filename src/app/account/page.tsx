@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { IListing } from "@/types/listing";
+import type { CategoryGroup } from "@/types/listing";
 
 type User = { _id: string; email: string; role: "super_admin" | "user"; phone?: string; phoneVisible: boolean };
 type UserPreview = User & { createdAt: string };
@@ -12,6 +13,7 @@ export default function AccountPage() {
   const [user, setUser] = useState<User | null>(null);
   const [listings, setListings] = useState<IListing[]>([]);
   const [users, setUsers] = useState<UserPreview[]>([]);
+  const [categoryGroups, setCategoryGroups] = useState<CategoryGroup[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -33,6 +35,8 @@ export default function AccountPage() {
         if (result.user.role === "super_admin") {
           const usersResponse = await fetch("/api/admin/users");
           if (usersResponse.ok) setUsers(await usersResponse.json() as UserPreview[]);
+          const categoriesResponse = await fetch("/api/categories");
+          if (categoriesResponse.ok) setCategoryGroups(await categoriesResponse.json() as CategoryGroup[]);
         }
       })
       .finally(() => setLoading(false));
@@ -60,6 +64,36 @@ export default function AccountPage() {
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/");
+  }
+
+  async function addCategory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    const form = new FormData(event.currentTarget);
+    const name = String(form.get("categoryName") ?? "").trim();
+    const options = String(form.get("categoryOptions") ?? "")
+      .split(/[\n,]/)
+      .map((option) => option.trim())
+      .filter(Boolean);
+    const response = await fetch("/api/categories", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, options }),
+    });
+    const result = await response.json() as CategoryGroup & { error?: string };
+    if (!response.ok) setError(result.error ?? "Nie udało się dodać kategorii.");
+    else {
+      setCategoryGroups((current) => [...current, result]);
+      event.currentTarget.reset();
+    }
+    setSaving(false);
+  }
+
+  async function deleteCategory(category: CategoryGroup) {
+    if (!category._id) return;
+    const response = await fetch(`/api/categories/${category._id}`, { method: "DELETE" });
+    if (response.ok) setCategoryGroups((current) => current.filter((item) => item._id !== category._id));
   }
 
   if (loading) return <main className="app-loading">Ładowanie...</main>;
@@ -103,6 +137,29 @@ export default function AccountPage() {
                 <span>{item.role === "super_admin" ? "Super-administrator" : "Użytkownik"}</span>
               </article>
             ))}
+          </section>
+        )}
+        {user.role === "super_admin" && (
+          <section className="account-categories">
+            <h2>Kategorie i filtry</h2>
+            <form className="category-form" onSubmit={addCategory}>
+              <label>Nazwa grupy<input name="categoryName" required placeholder="np. Doświadczenie" /></label>
+              <label>Opcje (oddzielone przecinkami lub enterem)<textarea name="categoryOptions" required placeholder={"Junior\nMid\nSenior"} /></label>
+              {error && <p className="form-error">{error}</p>}
+              <button type="submit" disabled={saving}>{saving ? "Dodawanie..." : "Dodaj kategorię"}</button>
+            </form>
+            <div className="category-manager-list">
+              {categoryGroups.map((category) => (
+                <article className="category-manager" key={category._id ?? category.name}>
+                  <div>
+                    <strong>{category.name}</strong>
+                    <span>{category.options.join(", ")}</span>
+                  </div>
+                  <button type="button" onClick={() => deleteCategory(category)}>Usuń</button>
+                </article>
+              ))}
+              {categoryGroups.length === 0 && <p className="muted">Nie dodano jeszcze kategorii.</p>}
+            </div>
           </section>
         )}
       </div>

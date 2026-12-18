@@ -3,8 +3,6 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
-const categories = ["IT", "Design", "Marketing", "Sprzedaż"];
-
 export function TopBar() {
   const router = useRouter();
   const params = useSearchParams();
@@ -29,6 +27,10 @@ export function TopBar() {
     updateParams("q", query);
   }
 
+  function openFilters() {
+    window.dispatchEvent(new Event("toggle-filter-drawer"));
+  }
+
   return (
     <header className="topbar">
       <button className="brand" onClick={() => router.push("/")} aria-label="Strona główna">
@@ -43,19 +45,13 @@ export function TopBar() {
         />
         <button type="submit">Szukaj</button>
       </form>
-      <select
-        className="category-select"
-        value={params.get("category") ?? ""}
-        onChange={(event) => updateParams("category", event.target.value)}
-        aria-label="Kategoria"
-      >
-        <option value="">Wszystkie kategorii</option>
-        {categories.map((category) => <option key={category}>{category}</option>)}
-      </select>
+      <button className="filter-button" type="button" onClick={openFilters}>
+          Filtruj
+      </button>
       {loggedIn ? (
         <>
-          <button className="account-button" onClick={() => router.push("/account")}>Konto</button>
           <button className="add-button" onClick={() => router.push("/add")}>Dodaj ogłoszenie</button>
+          <button className="account-button" onClick={() => router.push("/account")}>Konto</button>
         </>
       ) : (
         <button className="add-button" onClick={() => router.push("/auth")}>Zaloguj się</button>
