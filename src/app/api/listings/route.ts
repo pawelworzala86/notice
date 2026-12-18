@@ -3,9 +3,12 @@ import { getDatabase } from "@/lib/mongodb";
 import { seedListings } from "@/lib/seed-listings";
 import { filterListings } from "@/lib/filters";
 import type { IListing } from "@/types/listing";
+import { getCurrentUser } from "@/lib/auth";
 
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
+  const mine = params.get("mine") === "1";
+  const user = await getCurrentUser(request);
   const filters = {
     q: params.get("q") ?? undefined,
     category: params.get("category") ?? undefined,
@@ -16,7 +19,14 @@ export async function GET(request: NextRequest) {
   let listings = seedListings;
 
   if (db) {
-    const documents = await db.collection("listings").find().sort({ createdAt: -1 }).limit(200).toArray();
+    const query = mine
+      ? user?.role === "super_admin"
+        ? {}
+        : user
+          ? { ownerId: user._id }
+          : { ownerId: "__no_authenticated_user__" }
+      : {};
+    const documents = await db.collection("listings").find(query).sort({ createdAt: -1 }).limit(200).toArray();
     listings = documents.map((document) => ({
       _id: document._id.toString(),
       title: String(document.title),
@@ -25,6 +35,9 @@ export async function GET(request: NextRequest) {
       tags: Array.isArray(document.tags) ? document.tags.map(String) : [],
       location: document.location as IListing["location"],
       createdAt: new Date(document.createdAt).toISOString(),
+      ownerId: typeof document.ownerId === "string" ? document.ownerId : undefined,
+      ownerEmail: typeof document.ownerEmail === "string" ? document.ownerEmail : undefined,
+      ownerPhone: typeof document.ownerPhone === "string" ? document.ownerPhone : undefined,
     }));
   }
 
@@ -33,6 +46,11 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const user = await getCurrentUser(request);
+  if (!user) {
+    return NextResponse.json({ error: "Zaloguj się, aby dodać ogłoszenie." }, { status: 401 });
+  }
+
   const body = await request.json().catch(() => null) as Partial<IListing> | null;
   if (
     !body ||
@@ -66,6 +84,9 @@ export async function POST(request: NextRequest) {
     tags: body.tags.filter((tag): tag is string => typeof tag === "string").map((tag) => tag.trim()).filter(Boolean),
     location: { type: "Point", coordinates: [lng, lat] },
     createdAt: new Date().toISOString(),
+    ownerId: user._id,
+    ownerEmail: user.email,
+    ...(user.phoneVisible && user.phone ? { ownerPhone: user.phone } : {}),
   };
 
   const result = await db.collection("listings").insertOne(listing);

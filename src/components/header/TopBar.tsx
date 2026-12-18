@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const categories = ["IT", "Design", "Marketing", "Sprzedaż"];
 
@@ -9,6 +9,13 @@ export function TopBar() {
   const router = useRouter();
   const params = useSearchParams();
   const [query, setQuery] = useState(params.get("q") ?? "");
+  const [loggedIn, setLoggedIn] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((response) => setLoggedIn(response.ok))
+      .catch(() => setLoggedIn(false));
+  }, []);
 
   function updateParams(name: string, value: string) {
     const next = new URLSearchParams(params.toString());
@@ -45,7 +52,14 @@ export function TopBar() {
         <option value="">Wszystkie kategorii</option>
         {categories.map((category) => <option key={category}>{category}</option>)}
       </select>
-      <button className="add-button" onClick={() => router.push("/add")}>Dodaj ogłoszenie</button>
+      {loggedIn ? (
+        <>
+          <button className="account-button" onClick={() => router.push("/account")}>Konto</button>
+          <button className="add-button" onClick={() => router.push("/add")}>Dodaj ogłoszenie</button>
+        </>
+      ) : (
+        <button className="add-button" onClick={() => router.push("/auth")}>Zaloguj się</button>
+      )}
     </header>
   );
 }

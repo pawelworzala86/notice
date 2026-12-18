@@ -11,6 +11,9 @@ export interface IListing {
   tags: string[];
   location: GeoPoint;
   createdAt: string;
+  ownerId?: string;
+  ownerEmail?: string;
+  ownerPhone?: string;
 }
 
 export interface ListingFilters {

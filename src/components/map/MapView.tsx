@@ -21,7 +21,15 @@ const activeIcon = L.divIcon({
   iconAnchor: [14, 14],
 });
 
-function SelectMarker({ listing, active }: { listing: IListing; active: boolean }) {
+function SelectMarker({
+  listing,
+  active,
+  onSelect,
+}: {
+  listing: IListing;
+  active: boolean;
+  onSelect: (id: string) => void;
+}) {
   const map = useMap();
 
   useEffect(() => {
@@ -34,6 +42,7 @@ function SelectMarker({ listing, active }: { listing: IListing; active: boolean 
     <Marker
       position={[listing.location.coordinates[1], listing.location.coordinates[0]]}
       icon={active ? activeIcon : defaultIcon}
+      eventHandlers={{ click: () => onSelect(listing._id ?? "") }}
     >
       <Popup>
         <strong>{listing.title}</strong>
@@ -44,7 +53,15 @@ function SelectMarker({ listing, active }: { listing: IListing; active: boolean 
   );
 }
 
-export function MapView({ listings, activeId }: { listings: IListing[]; activeId: string | null }) {
+export function MapView({
+  listings,
+  activeId,
+  onSelect,
+}: {
+  listings: IListing[];
+  activeId: string | null;
+  onSelect: (id: string) => void;
+}) {
   return (
     <MapContainer center={[52.1, 19.4]} zoom={6} scrollWheelZoom className="leaflet-map">
       <TileLayer
@@ -53,7 +70,12 @@ export function MapView({ listings, activeId }: { listings: IListing[]; activeId
       />
       <MarkerClusterGroup chunkedLoading>
         {listings.map((listing) => (
-          <SelectMarker key={listing._id} listing={listing} active={listing._id === activeId} />
+          <SelectMarker
+            key={listing._id}
+            listing={listing}
+            active={listing._id === activeId}
+            onSelect={onSelect}
+          />
         ))}
       </MarkerClusterGroup>
     </MapContainer>

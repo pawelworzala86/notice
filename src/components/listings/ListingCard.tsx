@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import type { IListing } from "@/types/listing";
 
 interface ListingCardProps {
@@ -10,8 +11,17 @@ interface ListingCardProps {
 }
 
 export function ListingCard({ listing, active, onHover, onSelect }: ListingCardProps) {
+  const cardRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (active) {
+      cardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [active]);
+
   return (
     <article
+      ref={cardRef}
       className={`listing-card${active ? " active" : ""}`}
       onMouseEnter={() => onHover(listing._id ?? null)}
       onMouseLeave={() => onHover(null)}
@@ -22,7 +32,6 @@ export function ListingCard({ listing, active, onHover, onSelect }: ListingCardP
         <span className="date">{new Date(listing.createdAt).toLocaleDateString("pl-PL")}</span>
       </div>
       <h2>{listing.title}</h2>
-      <p>{listing.description}</p>
       <div className="tags">
         {listing.tags.map((tag) => <span key={tag}>{tag}</span>)}
       </div>

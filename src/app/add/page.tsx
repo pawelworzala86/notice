@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import type { GeoPoint } from "@/types/listing";
 import { LocationPickerLoader } from "@/components/map/LocationPickerLoader";
 
@@ -10,6 +10,14 @@ export default function AddListingPage() {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [location, setLocation] = useState<GeoPoint | null>(null);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/auth/me").then((response) => {
+      if (!response.ok) router.push("/auth");
+      else setCheckingAuth(false);
+    });
+  }, [router]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,6 +52,8 @@ export default function AddListingPage() {
 
     router.push("/");
   }
+
+  if (checkingAuth) return <main className="app-loading">Sprawdzanie logowania...</main>;
 
   return (
     <main className="form-page">
