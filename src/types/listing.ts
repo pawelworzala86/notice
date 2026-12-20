@@ -62,6 +62,14 @@ export interface CategoryGroup {
   _id?: string;
   name: string;
   options: string[];
+  createdAt?: string;
+}
+
+export interface TaxonomyCategory {
+  _id?: string;
+  name: string;
   icon?: string;
+  parentId?: string;
+  parentName?: string;
   createdAt?: string;
 }

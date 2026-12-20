@@ -38,8 +38,8 @@ Jesteś starszym programistą TypeScript (Senior Fullstack Developer). Odpowiada
 ## 4. Roadmapa / TODO
 
 ### Zadania do zrobienia
-[ ] usuń miniaturkę w PA - ustawianie obrazka
-[ ] dodaj podibnie jak atrybuty 'Kategorie' ale dodawać tam można tylko nazwę i miniaturkę i taksonomię - te kategorie niech sa wteddy pod top bar
+[x] usuń miniaturkę w PA - ustawianie obrazka
+[x] dodaj podobnie jak atrybuty 'Kategorie', ale dodawać tam można nazwę, miniaturkę i taksonomię nadrzędną - te kategorie są pod topbarem
 
 ---
 

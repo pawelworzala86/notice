@@ -37,7 +37,7 @@ export function ListingsExplorer() {
   }
 
   useEffect(() => {
-    fetch("/api/categories")
+    fetch("/api/category-groups")
       .then(async (response) => {
         if (!response.ok) return [];
         return response.json() as Promise<CategoryGroup[]>;

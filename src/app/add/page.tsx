@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import type { CategoryGroup, GeoPoint } from "@/types/listing";
+import type { CategoryGroup, TaxonomyCategory, GeoPoint } from "@/types/listing";
 import { LocationPickerLoader } from "@/components/map/LocationPickerLoader";
 
 export default function AddListingPage() {
@@ -12,6 +12,7 @@ export default function AddListingPage() {
   const [location, setLocation] = useState<GeoPoint | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [categoryGroups, setCategoryGroups] = useState<CategoryGroup[]>([]);
+  const [taxonomyCategories, setTaxonomyCategories] = useState<TaxonomyCategory[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<Record<string, string[]>>({});
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
@@ -19,14 +20,16 @@ export default function AddListingPage() {
   useEffect(() => {
     Promise.all([
       fetch("/api/auth/me"),
+      fetch("/api/category-groups"),
       fetch("/api/categories"),
-    ]).then(async ([authResponse, categoriesResponse]) => {
+    ]).then(async ([authResponse, groupsResponse, categoriesResponse]) => {
       if (!authResponse.ok) {
         router.push("/auth");
         return;
       }
       setCheckingAuth(false);
-      if (categoriesResponse.ok) setCategoryGroups(await categoriesResponse.json() as CategoryGroup[]);
+      if (groupsResponse.ok) setCategoryGroups(await groupsResponse.json() as CategoryGroup[]);
+      if (categoriesResponse.ok) setTaxonomyCategories(await categoriesResponse.json() as TaxonomyCategory[]);
     });
   }, [router]);
 
@@ -93,16 +96,16 @@ export default function AddListingPage() {
         <label>Opis<textarea name="description" required /></label>
         <label>
           Kategoria
-          <select name="category" required defaultValue={categoryGroups[0]?.name ?? ""}>
-            {categoryGroups.length === 0 && <option value="">Najpierw dodaj kategorię</option>}
-            {categoryGroups.map((group) => (
-              <option key={group._id ?? group.name} value={group.name}>{group.name}</option>
+          <select name="category" required defaultValue={taxonomyCategories[0]?.name ?? ""}>
+            {taxonomyCategories.length === 0 && <option value="">Najpierw dodaj kategorię</option>}
+            {taxonomyCategories.map((category) => (
+              <option key={category._id ?? category.name} value={category.name}>{category.name}</option>
             ))}
           </select>
         </label>
         {categoryGroups.length > 0 && (
           <fieldset className="category-groups">
-            <legend>Kategorie dodatkowe</legend>
+            <legend>Atrybuty</legend>
             {categoryGroups.map((group) => (
               <div className="category-group" key={group._id ?? group.name}>
                 <strong>{group.name}</strong>

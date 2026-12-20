@@ -2,14 +2,14 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import type { CategoryGroup } from "@/types/listing";
+import type { TaxonomyCategory } from "@/types/listing";
 
 export function TopBar() {
   const router = useRouter();
   const params = useSearchParams();
   const [query, setQuery] = useState(params.get("q") ?? "");
   const [loggedIn, setLoggedIn] = useState(false);
-  const [categories, setCategories] = useState<CategoryGroup[]>([]);
+  const [categories, setCategories] = useState<TaxonomyCategory[]>([]);
 
   useEffect(() => {
     fetch("/api/auth/me")
@@ -19,7 +19,7 @@ export function TopBar() {
 
   useEffect(() => {
     fetch("/api/categories")
-      .then(async (response) => response.ok ? response.json() as Promise<CategoryGroup[]> : [])
+      .then(async (response) => response.ok ? response.json() as Promise<TaxonomyCategory[]> : [])
       .then(setCategories)
       .catch(() => setCategories([]));
   }, []);

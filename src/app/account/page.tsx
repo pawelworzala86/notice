@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { IListing } from "@/types/listing";
-import type { CategoryGroup } from "@/types/listing";
+import type { CategoryGroup, TaxonomyCategory } from "@/types/listing";
 
 type User = { _id: string; email: string; role: "super_admin" | "user"; phone?: string; phoneVisible: boolean };
 type UserPreview = User & { createdAt: string };
@@ -14,11 +14,13 @@ export default function AccountPage() {
   const [listings, setListings] = useState<IListing[]>([]);
   const [users, setUsers] = useState<UserPreview[]>([]);
   const [categoryGroups, setCategoryGroups] = useState<CategoryGroup[]>([]);
+  const [taxonomyCategories, setTaxonomyCategories] = useState<TaxonomyCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [activeSection, setActiveSection] = useState<"profile" | "listings" | "users" | "categories">("profile");
-  const [editingCategory, setEditingCategory] = useState<CategoryGroup | null>(null);
+  const [activeSection, setActiveSection] = useState<"profile" | "listings" | "users" | "attributes" | "categories">("profile");
+  const [editingGroup, setEditingGroup] = useState<CategoryGroup | null>(null);
+  const [editingCategory, setEditingCategory] = useState<TaxonomyCategory | null>(null);
 
   useEffect(() => {
     fetch("/api/auth/me")
@@ -37,8 +39,12 @@ export default function AccountPage() {
         if (result.user.role === "super_admin") {
           const usersResponse = await fetch("/api/admin/users");
           if (usersResponse.ok) setUsers(await usersResponse.json() as UserPreview[]);
-          const categoriesResponse = await fetch("/api/categories");
-          if (categoriesResponse.ok) setCategoryGroups(await categoriesResponse.json() as CategoryGroup[]);
+          const [groupsResponse, categoriesResponse] = await Promise.all([
+            fetch("/api/category-groups"),
+            fetch("/api/categories"),
+          ]);
+          if (groupsResponse.ok) setCategoryGroups(await groupsResponse.json() as CategoryGroup[]);
+          if (categoriesResponse.ok) setTaxonomyCategories(await categoriesResponse.json() as TaxonomyCategory[]);
         }
       })
       .finally(() => setLoading(false));
@@ -68,24 +74,23 @@ export default function AccountPage() {
     router.push("/");
   }
 
-  async function addCategory(event: FormEvent<HTMLFormElement>) {
+  async function addAttribute(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
     setError("");
     const form = new FormData(event.currentTarget);
     const name = String(form.get("categoryName") ?? "").trim();
-    const icon = String(form.get("categoryIcon") ?? "").trim();
     const options = String(form.get("categoryOptions") ?? "")
       .split(/[\n,]/)
       .map((option) => option.trim())
       .filter(Boolean);
-    const response = await fetch("/api/categories", {
+    const response = await fetch("/api/category-groups", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, options, icon }),
+      body: JSON.stringify({ name, options }),
     });
     const result = await response.json() as CategoryGroup & { error?: string };
-    if (!response.ok) setError(result.error ?? "Nie udało się dodać kategorii.");
+    if (!response.ok) setError(result.error ?? "Nie udało się dodać atrybutu.");
     else {
       setCategoryGroups((current) => [...current, result]);
       event.currentTarget.reset();
@@ -93,10 +98,65 @@ export default function AccountPage() {
     setSaving(false);
   }
 
-  async function deleteCategory(category: CategoryGroup) {
+  async function deleteAttribute(group: CategoryGroup) {
+    if (!group._id) return;
+    const response = await fetch(`/api/category-groups/${group._id}`, { method: "DELETE" });
+    if (response.ok) setCategoryGroups((current) => current.filter((item) => item._id !== group._id));
+  }
+
+  async function updateAttribute(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingGroup?._id) return;
+    setSaving(true);
+    setError("");
+    const form = new FormData(event.currentTarget);
+    const name = String(form.get("categoryName") ?? "").trim();
+    const options = String(form.get("categoryOptions") ?? "")
+      .split(/[\n,]/)
+      .map((option) => option.trim())
+      .filter(Boolean);
+    const response = await fetch(`/api/category-groups/${editingGroup._id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, options }),
+    });
+    const result = await response.json() as CategoryGroup & { error?: string };
+    if (!response.ok) setError(result.error ?? "Nie udało się zaktualizować atrybutu.");
+    else {
+      setCategoryGroups((current) => current.map((group) =>
+        group._id === editingGroup._id ? result : group
+      ));
+      setEditingGroup(null);
+    }
+    setSaving(false);
+  }
+
+  async function addCategory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    const form = new FormData(event.currentTarget);
+    const name = String(form.get("taxonomyName") ?? "").trim();
+    const icon = String(form.get("taxonomyIcon") ?? "").trim();
+    const parentId = String(form.get("taxonomyParent") ?? "").trim();
+    const response = await fetch("/api/categories", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, icon, parentId }),
+    });
+    const result = await response.json() as TaxonomyCategory & { error?: string };
+    if (!response.ok) setError(result.error ?? "Nie udało się dodać kategorii.");
+    else {
+      setTaxonomyCategories((current) => [...current, result]);
+      event.currentTarget.reset();
+    }
+    setSaving(false);
+  }
+
+  async function deleteCategory(category: TaxonomyCategory) {
     if (!category._id) return;
     const response = await fetch(`/api/categories/${category._id}`, { method: "DELETE" });
-    if (response.ok) setCategoryGroups((current) => current.filter((item) => item._id !== category._id));
+    if (response.ok) setTaxonomyCategories((current) => current.filter((item) => item._id !== category._id));
   }
 
   async function updateCategory(event: FormEvent<HTMLFormElement>) {
@@ -105,21 +165,18 @@ export default function AccountPage() {
     setSaving(true);
     setError("");
     const form = new FormData(event.currentTarget);
-    const name = String(form.get("categoryName") ?? "").trim();
-    const icon = String(form.get("categoryIcon") ?? "").trim();
-    const options = String(form.get("categoryOptions") ?? "")
-      .split(/[\n,]/)
-      .map((option) => option.trim())
-      .filter(Boolean);
+    const name = String(form.get("taxonomyName") ?? "").trim();
+    const icon = String(form.get("taxonomyIcon") ?? "").trim();
+    const parentId = String(form.get("taxonomyParent") ?? "").trim();
     const response = await fetch(`/api/categories/${editingCategory._id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, options, icon }),
+      body: JSON.stringify({ name, icon, parentId }),
     });
-    const result = await response.json() as CategoryGroup & { error?: string };
+    const result = await response.json() as TaxonomyCategory & { error?: string };
     if (!response.ok) setError(result.error ?? "Nie udało się zaktualizować kategorii.");
     else {
-      setCategoryGroups((current) => current.map((category) =>
+      setTaxonomyCategories((current) => current.map((category) =>
         category._id === editingCategory._id ? result : category
       ));
       setEditingCategory(null);
@@ -149,7 +206,8 @@ export default function AccountPage() {
             {user.role === "super_admin" && (
               <>
                 <button type="button" className={activeSection === "users" ? "active" : ""} onClick={() => setActiveSection("users")}>Użytkownicy</button>
-                <button type="button" className={activeSection === "categories" ? "active" : ""} onClick={() => setActiveSection("categories")}>Atrybuty</button>
+                <button type="button" className={activeSection === "attributes" ? "active" : ""} onClick={() => setActiveSection("attributes")}>Atrybuty</button>
+                <button type="button" className={activeSection === "categories" ? "active" : ""} onClick={() => setActiveSection("categories")}>Kategorie</button>
               </>
             )}
           </nav>
@@ -189,14 +247,60 @@ export default function AccountPage() {
               ))}
             </>
           )}
-          {activeSection === "categories" && user.role === "super_admin" && (
+          {activeSection === "attributes" && user.role === "super_admin" && (
             <>
               <h2>Atrybuty</h2>
+              {editingGroup ? (
+                <form className="category-form" onSubmit={updateAttribute}>
+                  <label>Nazwa grupy<input name="categoryName" required defaultValue={editingGroup.name} /></label>
+                  <label>Opcje (oddzielone przecinkami lub enterem)<textarea name="categoryOptions" required defaultValue={editingGroup.options.join("\n")} /></label>
+                  {error && <p className="form-error">{error}</p>}
+                  <div className="category-form-actions">
+                    <button type="submit" disabled={saving}>{saving ? "Zapisywanie..." : "Zapisz"}</button>
+                    <button type="button" className="secondary-button" onClick={() => setEditingGroup(null)}>Anuluj</button>
+                  </div>
+                </form>
+              ) : (
+                <form className="category-form" onSubmit={addAttribute}>
+                  <label>Nazwa grupy<input name="categoryName" required placeholder="np. Doświadczenie" /></label>
+                  <label>Opcje (oddzielone przecinkami lub enterem)<textarea name="categoryOptions" required placeholder={"Junior\nMid\nSenior"} /></label>
+                  {error && <p className="form-error">{error}</p>}
+                  <button type="submit" disabled={saving}>{saving ? "Dodawanie..." : "Dodaj atrybut"}</button>
+                </form>
+              )}
+              <div className="category-manager-list">
+                {categoryGroups.map((category) => (
+                  <article className="category-manager" key={category._id ?? category.name}>
+                    <div>
+                      <strong>{category.name}</strong>
+                      <span>{category.options.join(", ")}</span>
+                    </div>
+                    <div className="category-actions">
+                      <button type="button" onClick={() => setEditingGroup(category)}>Edytuj</button>
+                      <button type="button" className="delete-button" onClick={() => deleteAttribute(category)}>Usuń</button>
+                    </div>
+                  </article>
+                ))}
+                {categoryGroups.length === 0 && <p className="muted">Nie dodano jeszcze atrybutów.</p>}
+              </div>
+            </>
+          )}
+          {activeSection === "categories" && user.role === "super_admin" && (
+            <>
+              <h2>Kategorie</h2>
               {editingCategory ? (
                 <form className="category-form" onSubmit={updateCategory}>
-                  <label>Nazwa grupy<input name="categoryName" required defaultValue={editingCategory.name} /></label>
-                  <label>Miniaturka (emoji lub adres obrazu)<input name="categoryIcon" defaultValue={editingCategory.icon ?? ""} placeholder="np. 💼 lub https://..." /></label>
-                  <label>Opcje (oddzielone przecinkami lub enterem)<textarea name="categoryOptions" required defaultValue={editingCategory.options.join("\n")} /></label>
+                  <label>Nazwa<input name="taxonomyName" required defaultValue={editingCategory.name} /></label>
+                  <label>Miniaturka (emoji lub adres obrazu)<input name="taxonomyIcon" defaultValue={editingCategory.icon ?? ""} placeholder="np. 💼 lub https://..." /></label>
+                  <label>
+                    Kategoria nadrzędna
+                    <select name="taxonomyParent" defaultValue={editingCategory.parentId ?? ""}>
+                      <option value="">Brak — kategoria główna</option>
+                      {taxonomyCategories.filter((category) => category._id !== editingCategory._id).map((category) => (
+                        <option key={category._id} value={category._id}>{category.name}</option>
+                      ))}
+                    </select>
+                  </label>
                   {error && <p className="form-error">{error}</p>}
                   <div className="category-form-actions">
                     <button type="submit" disabled={saving}>{saving ? "Zapisywanie..." : "Zapisz"}</button>
@@ -205,15 +309,23 @@ export default function AccountPage() {
                 </form>
               ) : (
                 <form className="category-form" onSubmit={addCategory}>
-                  <label>Nazwa grupy<input name="categoryName" required placeholder="np. Doświadczenie" /></label>
-                  <label>Miniaturka (emoji lub adres obrazu)<input name="categoryIcon" placeholder="np. 💼 lub https://..." /></label>
-                  <label>Opcje (oddzielone przecinkami lub enterem)<textarea name="categoryOptions" required placeholder={"Junior\nMid\nSenior"} /></label>
+                  <label>Nazwa<input name="taxonomyName" required placeholder="np. IT" /></label>
+                  <label>Miniaturka (emoji lub adres obrazu)<input name="taxonomyIcon" placeholder="np. 💼 lub https://..." /></label>
+                  <label>
+                    Kategoria nadrzędna
+                    <select name="taxonomyParent" defaultValue="">
+                      <option value="">Brak — kategoria główna</option>
+                      {taxonomyCategories.map((category) => (
+                        <option key={category._id} value={category._id}>{category.name}</option>
+                      ))}
+                    </select>
+                  </label>
                   {error && <p className="form-error">{error}</p>}
                   <button type="submit" disabled={saving}>{saving ? "Dodawanie..." : "Dodaj kategorię"}</button>
                 </form>
               )}
               <div className="category-manager-list">
-                {categoryGroups.map((category) => (
+                {taxonomyCategories.map((category) => (
                   <article className="category-manager" key={category._id ?? category.name}>
                     <div>
                       {category.icon && (
@@ -224,7 +336,7 @@ export default function AccountPage() {
                         )
                       )}
                       <strong>{category.name}</strong>
-                      <span>{category.options.join(", ")}</span>
+                      <span>{category.parentName ? `Taksonomia: ${category.parentName}` : "Kategoria główna"}</span>
                     </div>
                     <div className="category-actions">
                       <button type="button" onClick={() => setEditingCategory(category)}>Edytuj</button>
@@ -232,7 +344,7 @@ export default function AccountPage() {
                     </div>
                   </article>
                 ))}
-                {categoryGroups.length === 0 && <p className="muted">Nie dodano jeszcze kategorii.</p>}
+                {taxonomyCategories.length === 0 && <p className="muted">Nie dodano jeszcze kategorii.</p>}
               </div>
             </>
           )}
