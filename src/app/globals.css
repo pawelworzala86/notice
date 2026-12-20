@@ -35,14 +35,13 @@ button { cursor: pointer; }
 .search input:focus { border-color: var(--blue); }
 .search button { border: 0; border-radius: 0 8px 8px 0; background: var(--blue); color: white; padding: 0 18px; }
 .category-select { height: 42px; border: 1px solid #cfd4dc; border-radius: 8px; padding: 0 12px; background: white; }
-.filter-button { height: 42px; border: 1px solid #cfd4dc; border-radius: 8px; background: white; color: var(--ink); padding: 0 16px; }
 .add-button { height: 42px; border: 0; border-radius: 8px; background: #202124; color: white; padding: 0 18px; margin-left: auto; }
 .account-button { height: 42px; border: 1px solid #cfd4dc; border-radius: 8px; background: white; color: var(--ink); padding: 0 16px; }
 .listing-contact { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); color: #555d68; font-size: 13px; }
 
-.split-view { height: calc(100vh - 72px); display: grid; grid-template-columns: 50% 50%; position: relative; }
-.filters-backdrop { position: fixed; inset: 72px 0 0 0; z-index: 1100; border: 0; background: rgba(32, 33, 36, .22); }
-.filters-drawer { position: fixed; z-index: 1200; left: 0; top: 72px; bottom: 0; width: 320px; max-width: calc(100vw - 48px); overflow-y: auto; border-right: 1px solid var(--line); background: white; padding: 18px 16px; box-shadow: 12px 0 30px rgba(32,33,36,.14); }
+.split-view { height: calc(100vh - 72px); display: grid; grid-template-columns: 30% 30% 40%; position: relative; min-width: 0; }
+.filters-backdrop { display: none; }
+.filters-drawer { min-width: 0; height: 100%; overflow-y: auto; border-right: 1px solid var(--line); background: white; padding: 18px 16px; }
 .filters-drawer-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .filters-drawer-header h2 { margin: 0; font-size: 17px; }
 .filters-drawer-actions { display: flex; align-items: center; gap: 8px; }
@@ -53,7 +52,8 @@ button { cursor: pointer; }
 .filter-option { display: flex; align-items: center; gap: 8px; padding: 5px 0; color: #555d68; cursor: pointer; }
 .filter-option input { width: 16px; height: 16px; accent-color: var(--blue); }
 .results-panel { min-width: 0; overflow: hidden; border-right: 1px solid var(--line); background: var(--surface); }
-.results-header { height: 44px; display: flex; align-items: center; padding: 0 20px; font-size: 13px; color: var(--muted); background: white; border-bottom: 1px solid var(--line); }
+.results-header { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; font-size: 13px; color: var(--muted); background: white; border-bottom: 1px solid var(--line); }
+.mobile-filter-button { display: none; }
 .listing-list { height: calc(100% - 44px); overflow-y: auto; padding: 12px; }
 .listing-card { background: white; border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 10px; transition: border-color 150ms, box-shadow 150ms; cursor: pointer; }
 .listing-card:hover, .listing-card.active { border-color: var(--blue); box-shadow: 0 5px 18px rgba(49,94,251,.12); }
@@ -144,6 +144,19 @@ button { cursor: pointer; }
 .category-manager div span { color: var(--muted); font-size: 13px; }
 .category-manager button { border: 1px solid #f2b8b5; border-radius: 7px; background: white; color: #b42318; padding: 7px 10px; }
 .muted { color: var(--muted); }
+.account-layout { max-width: 1200px; min-height: calc(100vh - 112px); margin: 0 auto; display: grid; grid-template-columns: 260px minmax(0, 1fr); background: white; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.account-sidebar { border-right: 1px solid var(--line); background: #fbfbfc; padding: 20px 12px; }
+.account-sidebar h1 { margin: 0 0 6px; font-size: 20px; }
+.account-sidebar .account-email { margin: 0 0 10px; }
+.account-sidebar nav { display: grid; gap: 6px; margin-top: 22px; }
+.account-sidebar nav button { width: 100%; height: 42px; border: 0; border-radius: 8px; background: transparent; color: #555d68; text-align: left; padding: 0 12px; }
+.account-sidebar nav button.active { background: #edf1ff; color: var(--blue); font-weight: 700; }
+.account-content { min-width: 0; padding: 24px; }
+.account-content > h2 { margin: 0 0 18px; }
+.category-form-actions { display: flex; gap: 8px; align-items: end; }
+.category-form-actions .secondary-button { border: 1px solid var(--line); background: white; color: var(--ink); }
+.category-actions { display: flex; gap: 8px; }
+.category-actions .delete-button { border-color: #f2b8b5; color: #b42318; }
 
 @media (max-width: 900px) {
   .topbar { height: auto; min-height: 72px; flex-wrap: wrap; padding: 12px 16px; }
@@ -151,11 +164,17 @@ button { cursor: pointer; }
   .category-select { margin-left: auto; }
   .add-button { margin-left: 0; }
   .split-view { height: auto; grid-template-columns: 1fr; }
-  .filters-panel { border-right: 0; border-bottom: 1px solid var(--line); max-height: none; }
+  .filters-backdrop { display: block; position: fixed; inset: 72px 0 0 0; z-index: 1100; border: 0; background: rgba(32, 33, 36, .22); }
+  .filters-drawer { position: fixed; z-index: 1200; left: 0; top: 72px; bottom: 0; width: min(320px, calc(100vw - 48px)); height: auto; max-width: calc(100vw - 48px); transform: translateX(-105%); box-shadow: 12px 0 30px rgba(32,33,36,.14); transition: transform 180ms ease; }
+  .filters-drawer.open { transform: translateX(0); }
+  .mobile-filter-button { display: block; height: 32px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); padding: 0 10px; }
   .results-panel { height: 55vh; border-right: 0; }
   .map-panel { height: 45vh; }
   .account-page { padding: 16px; }
   .account-grid { grid-template-columns: 1fr; }
+  .account-layout { grid-template-columns: 1fr; min-height: auto; }
+  .account-sidebar { border-right: 0; border-bottom: 1px solid var(--line); }
+  .account-sidebar nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .account-users { grid-column: auto; }
   .account-categories { grid-column: auto; }
   .category-form { grid-template-columns: 1fr; align-items: stretch; }

@@ -27,10 +27,6 @@ export function TopBar() {
     updateParams("q", query);
   }
 
-  function openFilters() {
-    window.dispatchEvent(new Event("toggle-filter-drawer"));
-  }
-
   return (
     <header className="topbar">
       <button className="brand" onClick={() => router.push("/")} aria-label="Strona główna">
@@ -45,9 +41,6 @@ export function TopBar() {
         />
         <button type="submit">Szukaj</button>
       </form>
-      <button className="filter-button" type="button" onClick={openFilters}>
-          Filtruj
-      </button>
       {loggedIn ? (
         <>
           <button className="add-button" onClick={() => router.push("/add")}>Dodaj ogłoszenie</button>

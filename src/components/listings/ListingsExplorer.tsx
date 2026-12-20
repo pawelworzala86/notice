@@ -11,7 +11,7 @@ export function ListingsExplorer() {
   const searchParams = useSearchParams();
   const [listings, setListings] = useState<IListing[]>([]);
   const [categoryGroups, setCategoryGroups] = useState<CategoryGroup[]>([]);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(true);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -77,14 +77,14 @@ export function ListingsExplorer() {
   return (
     <main className="split-view">
       {filtersOpen && (
-        <>
-          <button
-            className="filters-backdrop"
-            type="button"
-            aria-label="Zamknij filtry"
-            onClick={() => setFiltersOpen(false)}
-          />
-          <aside className="filters-drawer" aria-label="Filtry">
+        <button
+          className="filters-backdrop"
+          type="button"
+          aria-label="Zamknij filtry"
+          onClick={() => setFiltersOpen(false)}
+        />
+      )}
+      <aside className={`filters-drawer${filtersOpen ? " open" : ""}`} aria-label="Filtry">
             <div className="filters-drawer-header">
               <h2>Filtry</h2>
               <div className="filters-drawer-actions">
@@ -117,9 +117,7 @@ export function ListingsExplorer() {
               </fieldset>
             ))}
             {categoryGroups.length === 0 && <p className="muted">Brak zdefiniowanych kategorii.</p>}
-          </aside>
-        </>
-      )}
+      </aside>
       <section className="results-panel" aria-live="polite">
         {selectedListing ? (
           <article className="listing-detail">
@@ -149,6 +147,13 @@ export function ListingsExplorer() {
           <>
             <div className="results-header">
               <span>{loading ? "Wyszukiwanie..." : `${listings.length} ogłoszeń`}</span>
+              <button
+                className="mobile-filter-button"
+                type="button"
+                onClick={() => setFiltersOpen(true)}
+              >
+                Filtry
+              </button>
             </div>
             <div className="listing-list">
               {listings.map((listing) => (
