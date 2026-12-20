@@ -13,6 +13,8 @@ export default function AddListingPage() {
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [categoryGroups, setCategoryGroups] = useState<CategoryGroup[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<Record<string, string[]>>({});
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagInput, setTagInput] = useState("");
 
   useEffect(() => {
     Promise.all([
@@ -38,6 +40,13 @@ export default function AddListingPage() {
     });
   }
 
+  function addTag() {
+    const tag = tagInput.trim();
+    if (!tag || tags.includes(tag)) return;
+    setTags((current) => [...current, tag]);
+    setTagInput("");
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
@@ -57,7 +66,7 @@ export default function AddListingPage() {
         title: form.get("title"),
         description: form.get("description"),
         category: form.get("category"),
-        tags: String(form.get("tags") ?? "").split(",").map((tag) => tag.trim()).filter(Boolean),
+        tags,
         categories: selectedCategories,
         location,
       }),
@@ -76,7 +85,7 @@ export default function AddListingPage() {
   if (checkingAuth) return <main className="app-loading">Sprawdzanie logowania...</main>;
 
   return (
-    <main className="form-page">
+    <main className="form-page add-page">
       <button className="back-button" onClick={() => router.push("/")}>← Wróć</button>
       <form className="listing-form" onSubmit={submit}>
         <h1>Dodaj ogłoszenie</h1>
@@ -84,11 +93,11 @@ export default function AddListingPage() {
         <label>Opis<textarea name="description" required /></label>
         <label>
           Kategoria
-          <select name="category" required defaultValue="IT">
-            <option>IT</option>
-            <option>Design</option>
-            <option>Marketing</option>
-            <option>Sprzedaż</option>
+          <select name="category" required defaultValue={categoryGroups[0]?.name ?? ""}>
+            {categoryGroups.length === 0 && <option value="">Najpierw dodaj kategorię</option>}
+            {categoryGroups.map((group) => (
+              <option key={group._id ?? group.name} value={group.name}>{group.name}</option>
+            ))}
           </select>
         </label>
         {categoryGroups.length > 0 && (
@@ -113,7 +122,36 @@ export default function AddListingPage() {
             ))}
           </fieldset>
         )}
-        <label>Tagi (oddzielone przecinkami)<input name="tags" placeholder="React, TypeScript" /></label>
+        <div className="tag-editor">
+          <strong>Tagi</strong>
+          <div className="tag-editor-row">
+            <input
+              value={tagInput}
+              onChange={(event) => setTagInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  addTag();
+                }
+              }}
+              placeholder="np. React"
+              aria-label="Nowy tag"
+            />
+            <button type="button" onClick={addTag}>Dodaj tag</button>
+          </div>
+          <div className="tags">
+            {tags.map((tag) => (
+              <button
+                type="button"
+                key={tag}
+                onClick={() => setTags((current) => current.filter((item) => item !== tag))}
+                title={`Usuń tag ${tag}`}
+              >
+                {tag} ×
+              </button>
+            ))}
+          </div>
+        </div>
         <fieldset className="location-field">
           <legend>Lokalizacja</legend>
           <p>Kliknij w mapę, aby ustawić pozycję markerem.</p>

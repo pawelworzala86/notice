@@ -74,6 +74,7 @@ export default function AccountPage() {
     setError("");
     const form = new FormData(event.currentTarget);
     const name = String(form.get("categoryName") ?? "").trim();
+    const icon = String(form.get("categoryIcon") ?? "").trim();
     const options = String(form.get("categoryOptions") ?? "")
       .split(/[\n,]/)
       .map((option) => option.trim())
@@ -81,7 +82,7 @@ export default function AccountPage() {
     const response = await fetch("/api/categories", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, options }),
+      body: JSON.stringify({ name, options, icon }),
     });
     const result = await response.json() as CategoryGroup & { error?: string };
     if (!response.ok) setError(result.error ?? "Nie udało się dodać kategorii.");
@@ -105,6 +106,7 @@ export default function AccountPage() {
     setError("");
     const form = new FormData(event.currentTarget);
     const name = String(form.get("categoryName") ?? "").trim();
+    const icon = String(form.get("categoryIcon") ?? "").trim();
     const options = String(form.get("categoryOptions") ?? "")
       .split(/[\n,]/)
       .map((option) => option.trim())
@@ -112,7 +114,7 @@ export default function AccountPage() {
     const response = await fetch(`/api/categories/${editingCategory._id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, options }),
+      body: JSON.stringify({ name, options, icon }),
     });
     const result = await response.json() as CategoryGroup & { error?: string };
     if (!response.ok) setError(result.error ?? "Nie udało się zaktualizować kategorii.");
@@ -147,7 +149,7 @@ export default function AccountPage() {
             {user.role === "super_admin" && (
               <>
                 <button type="button" className={activeSection === "users" ? "active" : ""} onClick={() => setActiveSection("users")}>Użytkownicy</button>
-                <button type="button" className={activeSection === "categories" ? "active" : ""} onClick={() => setActiveSection("categories")}>Kategorie i filtry</button>
+                <button type="button" className={activeSection === "categories" ? "active" : ""} onClick={() => setActiveSection("categories")}>Atrybuty</button>
               </>
             )}
           </nav>
@@ -189,10 +191,11 @@ export default function AccountPage() {
           )}
           {activeSection === "categories" && user.role === "super_admin" && (
             <>
-              <h2>Kategorie i filtry</h2>
+              <h2>Atrybuty</h2>
               {editingCategory ? (
                 <form className="category-form" onSubmit={updateCategory}>
                   <label>Nazwa grupy<input name="categoryName" required defaultValue={editingCategory.name} /></label>
+                  <label>Miniaturka (emoji lub adres obrazu)<input name="categoryIcon" defaultValue={editingCategory.icon ?? ""} placeholder="np. 💼 lub https://..." /></label>
                   <label>Opcje (oddzielone przecinkami lub enterem)<textarea name="categoryOptions" required defaultValue={editingCategory.options.join("\n")} /></label>
                   {error && <p className="form-error">{error}</p>}
                   <div className="category-form-actions">
@@ -203,6 +206,7 @@ export default function AccountPage() {
               ) : (
                 <form className="category-form" onSubmit={addCategory}>
                   <label>Nazwa grupy<input name="categoryName" required placeholder="np. Doświadczenie" /></label>
+                  <label>Miniaturka (emoji lub adres obrazu)<input name="categoryIcon" placeholder="np. 💼 lub https://..." /></label>
                   <label>Opcje (oddzielone przecinkami lub enterem)<textarea name="categoryOptions" required placeholder={"Junior\nMid\nSenior"} /></label>
                   {error && <p className="form-error">{error}</p>}
                   <button type="submit" disabled={saving}>{saving ? "Dodawanie..." : "Dodaj kategorię"}</button>
@@ -212,6 +216,13 @@ export default function AccountPage() {
                 {categoryGroups.map((category) => (
                   <article className="category-manager" key={category._id ?? category.name}>
                     <div>
+                      {category.icon && (
+                        category.icon.startsWith("http") ? (
+                          <img className="category-thumbnail" src={category.icon} alt="" />
+                        ) : (
+                          <span className="category-thumbnail" aria-hidden="true">{category.icon}</span>
+                        )
+                      )}
                       <strong>{category.name}</strong>
                       <span>{category.options.join(", ")}</span>
                     </div>

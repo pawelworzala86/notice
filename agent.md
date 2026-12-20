@@ -38,11 +38,8 @@ Jesteś starszym programistą TypeScript (Senior Fullstack Developer). Odpowiada
 ## 4. Roadmapa / TODO
 
 ### Zadania do zrobienia
-[ ] Popraw że filtry będą mieć 20% szerokości a lista ogłoszen bez zmian, mapka niech jest większa
-[ ] Dodaj dodawanie tagów przy dodawaniu ogłoszenia, dodawanie ogłoszenia niech jest na pełen ekran
-[ ] Przerób stronę tak aby korzystała z tailwind.css
-[ ] Do /types/*.ts - dodaj typowanie z Zod - niech jest wykorzystywane w backendzie i dokumentacji
-[ ] Do Endpointów z backendu dopisz dokumentajcę OpenAPI w komentarzu
+[ ] usuń miniaturkę w PA - ustawianie obrazka
+[ ] dodaj podibnie jak atrybuty 'Kategorie' ale dodawać tam można tylko nazwę i miniaturkę i taksonomię - te kategorie niech sa wteddy pod top bar
 
 ---
 

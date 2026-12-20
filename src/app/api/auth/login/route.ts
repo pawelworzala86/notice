@@ -1,11 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { createSession, SESSION_COOKIE, verifyPassword } from "@/lib/auth";
+import { loginSchema } from "@/types/auth";
+
+/**
+ * OpenAPI:
+ * POST /api/auth/login
+ * Summary: Zaloguj użytkownika i utwórz sesję cookie.
+ * Request body: application/json LoginRequest { email: string, password: string }
+ * Responses: 200 SessionUser; 400 InvalidRequest; 401 InvalidCredentials; 503 DatabaseUnavailable
+ */
 
 export async function POST(request: NextRequest) {
-  const body = await request.json().catch(() => null) as { email?: unknown; password?: unknown } | null;
-  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
-  const password = typeof body?.password === "string" ? body.password : "";
+  const parsed = loginSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Nieprawidłowy e-mail lub hasło." }, { status: 400 });
+  const { email, password } = parsed.data;
 
   const db = await getDatabase();
   if (!db) {

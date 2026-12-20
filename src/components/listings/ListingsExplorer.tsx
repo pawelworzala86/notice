@@ -11,7 +11,7 @@ export function ListingsExplorer() {
   const searchParams = useSearchParams();
   const [listings, setListings] = useState<IListing[]>([]);
   const [categoryGroups, setCategoryGroups] = useState<CategoryGroup[]>([]);
-  const [filtersOpen, setFiltersOpen] = useState(true);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -87,16 +87,6 @@ export function ListingsExplorer() {
       <aside className={`filters-drawer${filtersOpen ? " open" : ""}`} aria-label="Filtry">
             <div className="filters-drawer-header">
               <h2>Filtry</h2>
-              <div className="filters-drawer-actions">
-                <button
-                  className="apply-filters-button"
-                  type="button"
-                  onClick={() => setFiltersOpen(false)}
-                >
-                  Filtruj
-                </button>
-                <button type="button" onClick={() => setFiltersOpen(false)} aria-label="Zamknij filtry">×</button>
-              </div>
             </div>
             {categoryGroups.map((group) => (
               <fieldset className="filter-group" key={group._id ?? group.name}>

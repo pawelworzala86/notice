@@ -4,6 +4,16 @@ import { seedListings } from "@/lib/seed-listings";
 import { filterListings } from "@/lib/filters";
 import type { IListing } from "@/types/listing";
 import { getCurrentUser } from "@/lib/auth";
+import { createListingSchema } from "@/types/listing";
+
+/**
+ * OpenAPI:
+ * GET /api/listings?q=&category=&tags=&filter=&mine=
+ * Responses: 200 IListing[]
+ * POST /api/listings
+ * Request body: application/json CreateListingRequest
+ * Responses: 201 IListing; 400 InvalidRequest; 401 Unauthorized; 503 DatabaseUnavailable
+ */
 
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
@@ -67,21 +77,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Zaloguj się, aby dodać ogłoszenie." }, { status: 401 });
   }
 
-  const body = await request.json().catch(() => null) as Partial<IListing> | null;
-  if (
-    !body ||
-    typeof body.title !== "string" ||
-    !body.title.trim() ||
-    typeof body.description !== "string" ||
-    typeof body.category !== "string" ||
-    !body.category.trim() ||
-    !Array.isArray(body.tags) ||
-    body.location?.type !== "Point" ||
-    !Array.isArray(body.location.coordinates) ||
-    body.location.coordinates.length !== 2
-  ) {
+  const parsed = createListingSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
     return NextResponse.json({ error: "Nieprawidłowe dane ogłoszenia." }, { status: 400 });
   }
+  const body = parsed.data;
 
   const [lng, lat] = body.location.coordinates;
   if (!Number.isFinite(lng) || !Number.isFinite(lat) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {

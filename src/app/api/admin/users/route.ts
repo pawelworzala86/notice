@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getCurrentUser } from "@/lib/auth";
 
+/**
+ * OpenAPI:
+ * GET /api/admin/users
+ * Responses: 200 UserPreview[]; 401 Unauthorized; 403 Forbidden; 503 DatabaseUnavailable
+ */
+
 export async function GET(request: NextRequest) {
   const user = await getCurrentUser(request);
   if (!user) return NextResponse.json({ error: "Nie jesteś zalogowany." }, { status: 401 });

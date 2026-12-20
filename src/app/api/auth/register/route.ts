@@ -1,26 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { createSession, hashPassword, SESSION_COOKIE } from "@/lib/auth";
+import { registerSchema } from "@/types/auth";
+
+/**
+ * OpenAPI:
+ * POST /api/auth/register
+ * Summary: Utwórz konto i sesję; pierwsze konto otrzymuje rolę super_admin.
+ * Request body: application/json RegisterRequest { email, password, phone?, phoneVisible? }
+ * Responses: 200 SessionUser; 400 InvalidRequest; 409 EmailExists; 503 DatabaseUnavailable
+ */
 
 export async function POST(request: NextRequest) {
-  const body = await request.json().catch(() => null) as {
-    email?: unknown;
-    password?: unknown;
-    phone?: unknown;
-    phoneVisible?: unknown;
-  } | null;
-
-  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
-  const password = typeof body?.password === "string" ? body.password : "";
-  const phone = typeof body?.phone === "string" ? body.phone.trim() : "";
-  const phoneVisible = body?.phoneVisible === true;
-
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return NextResponse.json({ error: "Podaj poprawny adres e-mail." }, { status: 400 });
+  const parsed = registerSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Podaj poprawny e-mail i hasło o długości co najmniej 8 znaków." }, { status: 400 });
   }
-  if (password.length < 8) {
-    return NextResponse.json({ error: "Hasło musi mieć co najmniej 8 znaków." }, { status: 400 });
-  }
+  const { email, password, phone = "", phoneVisible = false } = parsed.data;
 
   const db = await getDatabase();
   if (!db) {
